@@ -4,7 +4,7 @@ import { ring, type LngLat } from '../lib/geo';
 
 export type Point = LngLat & { id: string; label: string; tone: 'gold' | 'coral' | 'teal' };
 type Props = { from: LngLat; km: number; points: Point[]; chosen: string | null; onChoose(id: string): void };
-const COLOUR = { gold: '#ffd08a', coral: '#ff5a36', teal: '#2bb3a3' };
+const COLOUR = { gold: '#d98a00', coral: '#f0492c', teal: '#0f9d8a' };
 
 /** A street map with the person's spot, the distance they will travel as a circle, and a dot for each place found. */
 export function RangeMap({ from, km, points, chosen, onChoose }: Props) {
@@ -16,15 +16,15 @@ export function RangeMap({ from, km, points, chosen, onChoose }: Props) {
   useEffect(() => {
     const m = new maplibregl.Map({ container: box.current!, style: 'https://tiles.openfreemap.org/styles/liberty', center: from, zoom: 11, attributionControl: { compact: true } });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-    me.current = new maplibregl.Marker({ color: '#ff5a36' }).setLngLat(from).addTo(m);
+    me.current = new maplibregl.Marker({ color: '#f0492c' }).setLngLat(from).addTo(m);
     m.once('load', () => {
       m.addSource('range', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      m.addLayer({ id: 'range-fill', type: 'fill', source: 'range', paint: { 'fill-color': '#ff5a36', 'fill-opacity': 0.07 } });
-      m.addLayer({ id: 'range', type: 'line', source: 'range', paint: { 'line-color': '#ff5a36', 'line-width': 2.5, 'line-dasharray': [2, 2] } });
+      m.addLayer({ id: 'range-fill', type: 'fill', source: 'range', paint: { 'fill-color': '#f0492c', 'fill-opacity': 0.06 } });
+      m.addLayer({ id: 'range', type: 'line', source: 'range', paint: { 'line-color': '#f0492c', 'line-width': 2, 'line-dasharray': [2, 2] } });
       m.addSource('points', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       m.addLayer({ id: 'points', type: 'circle', source: 'points', paint: {
         'circle-color': ['get', 'colour'], 'circle-radius': ['case', ['get', 'on'], 11, ['==', ['get', 'tone'], 'gold'], 8, 6],
-        'circle-stroke-color': '#10202b', 'circle-stroke-width': ['case', ['get', 'on'], 3, 1.5] } });
+        'circle-stroke-color': ['case', ['get', 'on'], '#17232f', '#ffffff'], 'circle-stroke-width': ['case', ['get', 'on'], 3, 1.5] } });
       m.on('click', 'points', e => { const id = e.features?.[0]?.properties?.id; if (id) pick.current(id); });
       m.on('mouseenter', 'points', () => { m.getCanvas().style.cursor = 'pointer'; });
       m.on('mouseleave', 'points', () => { m.getCanvas().style.cursor = ''; });

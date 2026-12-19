@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BackToDay } from './components/BackToDay';
 import { useStart, WhereFrom, type From } from './components/WhereFrom';
 import { EventBook } from './components/EventBook';
 import { RangeMap, type Point } from './map/RangeMap';
@@ -56,8 +57,8 @@ export function Events({ plan, onPlan, onHome, from: given, onFrom, now = () => 
 
   return <>
     <RangeMap from={from} km={km} points={points} chosen={open?.venue.id ?? hint} onChoose={id => setOpenId(fits.find(r => r.venue.id === id)?.e.id ?? null)} />
+    <BackToDay count={plan.length} onHome={onHome} />
     <div className="panel movies shopping">
-      <button type="button" className="home" onClick={onHome}>‹ My day{plan.length > 0 && <b>{plan.length}</b>}</button>
       <WhereFrom from={from} onFrom={setFrom} km={km} onKm={setKm} ranges={EVENT_RANGES_KM} />
       <div className="days" role="group" aria-label="Which day?">
         {days.map((d, i) => <button key={d} type="button" aria-pressed={d === day} onClick={() => setDay(d)}>{i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dayLabel(d)}</button>)}

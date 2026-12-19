@@ -1,5 +1,5 @@
 // One-time data step: reads shops, eating places, event venues, activity places and places to stay for a city from Overture Maps "places" tiles and writes the compact
-// files the app ships with (public/data/shops.json, food.json, venues.json, activities.json, stays.json). Run: node scripts/shops-snapshot.mjs
+// files the app ships with (public/data/shops.json, food.json, venues.json, activities.json, stays.json, cinemas.json). Run: node scripts/shops-snapshot.mjs
 // Overture places: https://docs.overturemaps.org/guides/places/ (credit required: "© Overture Maps Foundation").
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { PMTiles } from 'pmtiles';
@@ -14,6 +14,7 @@ const FILES = [
   { file: 'food.json', min: 0.75, keep: { restaurant: 'restaurant', casual_eatery: 'restaurant', coffee_shop: 'cafe' } },
   { file: 'venues.json', min: 0.6, keep: { event_venue: 'hall', music_venue: 'hall', performing_arts_venue: 'hall', cultural_center: 'hall', theatre_venue: 'hall',
     dance_club: 'club', amusement_park: 'park', zoo: 'park', gaming_venue: 'park', museum: 'park' } },
+  { file: 'cinemas.json', min: 0.75, keep: { movie_theater: 'cinema' } },
   { file: 'stays.json', min: 0.75, keep: { hotel: 'hotel', motel: 'hotel', lodge: 'hotel', accommodation: 'hotel', resort: 'resort', hostel: 'hostel', guest_house: 'home',
     bed_and_breakfast: 'home', holiday_rental_home: 'home', vacation_rental: 'home', homestay: 'home', service_apartment: 'apartment', serviced_apartment: 'apartment', apartment_hotel: 'apartment' } },
   // A kind can come with a pattern the name must match, where the source category is too mixed to trust on its own.

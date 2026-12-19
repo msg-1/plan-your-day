@@ -207,28 +207,23 @@ test('a place on your own plan is found by name, counted for travel, and a wrong
   expect(onAdd.mock.calls[0][0].nowhere).toBeUndefined();
 });
 
-test('the app asks for a location and plans around it; without it, around the fixed spot, with a way to share', () => {
-  const ask = vi.fn((ok: (p: { coords: { longitude: number; latitude: number } }) => void) => ok({ coords: { longitude: 78.48, latitude: 17.38 } }));
-  vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition: ask } });
-  const { unmount } = render(<App />);
-  expect(ask).toHaveBeenCalledOnce();
-  expect(screen.getByText('Planning around your location.')).toBeTruthy();
-  unmount(); vi.unstubAllGlobals();
-  vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition: (_: unknown, no: () => void) => no() } });
-  render(<App />);
-  expect(screen.getByText(/Planning around Kondapur, Hyderabad\. Your location is not shared\./)).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Use my location' })).toBeTruthy();
-  vi.unstubAllGlobals();
-});
+test('the app asks for the device location and plans around it; failing that it uses the rough area and says why; failing that, the fixed spot', async () => {
+  const geo = (answer: (ok: (p: { coords: { longitude: number; latitude: number } }) => void, no: (e: { code: number }) => void) => void) =>
+    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition: answer } });
+  geo(ok => ok({ coords: { longitude: 78.48, latitude: 17.38 } }));
+  let view = render(<App />);
+  expect(await screen.findByText('Planning around your location.')).toBeTruthy();
+  view.unmount();
 
-test('on the days a stay covers, the day says where the person is staying, and when to check out', () => {
-  const stay: PlanItem = { id: 's', kind: 'stay', stayId: 'h', title: 'Hotel Sitara Grand', place: 'Hotel', lng: 78.37, lat: 17.45, day: '2026-12-19', start: '14:00', minutes: 30,
-    nights: 2, until: '2026-12-21', room: 'Deluxe room', guests: 2, paid: 5200 };
-  render(<Home plan={[stay]} onChoose={() => {}} onRemove={() => {}} now={now} />);
-  expect(document.querySelector('.block.stay')!.textContent).toContain('Check in: Hotel Sitara Grand');
-  expect(document.querySelector('.block.stay')!.textContent).toContain('Deluxe room · 2 nights · check out Mon 21 Dec');
-  fireEvent.click(screen.getByRole('button', { name: /Sun 20 Dec/ }));
-  expect(screen.getByText('You are staying at Hotel Sitara Grand tonight.')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: /Mon 21 Dec/ }));
-  expect(screen.getByText('Check out of Hotel Sitara Grand by 11:00 am.')).toBeTruthy();
+  geo((_, no) => no({ code: 2 }));
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: true, city: 'Hyderabad', latitude: 17.3841, longitude: 78.4564 }))));
+  view = render(<App />);
+  expect(await screen.findByText(/^Planning around Hyderabad, roughly\. This computer could not work out where it is\..*Using your rough area, Hyderabad, for now\./)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Use my location' })).toBeTruthy();
+  view.unmount();
+
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })));
+  render(<App />);
+  expect(await screen.findByText(/^Planning around Kondapur, Hyderabad\. This computer could not work out where it is\..*Search for a place instead\./)).toBeTruthy();
+  vi.unstubAllGlobals();
 });

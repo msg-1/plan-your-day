@@ -9,6 +9,7 @@ import { EventBook } from './components/EventBook';
 import { FoodOrder } from './components/FoodOrder';
 import { SeatPicker } from './components/SeatPicker';
 import { ShopVisit } from './components/ShopVisit';
+import { BackToDay } from './components/BackToDay';
 import { FALLBACK, type From } from './components/WhereFrom';
 
 type Props = { plan: PlanItem[]; onPlan(item: PlanItem): PlanItem | null; onHome(): void; from?: From; now?: () => Date; load?: (at: From) => Promise<Places> };
@@ -49,7 +50,7 @@ export function Assistant({ plan, onPlan, onHome, from = FALLBACK, now = () => n
 
   return <main className="chat-page">
     <header>
-      <button type="button" className="home" onClick={onHome}>‹ My day{plan.length > 0 && <b>{plan.length}</b>}</button>
+      <BackToDay count={plan.length} onHome={onHome} />
       <h1>Plan it by asking</h1>
       <p className="muted">This helper reads key words; it is not AI yet. The places are real; films, menus, offers and events are examples.</p>
     </header>

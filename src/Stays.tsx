@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BackToDay } from './components/BackToDay';
 import { useStart, WhereFrom, type From } from './components/WhereFrom';
 import { StayBook } from './components/StayBook';
 import { RangeMap, type Point } from './map/RangeMap';
@@ -39,8 +40,8 @@ export function Stays({ plan, onPlan, onHome, from: given, onFrom, now = () => n
 
   return <>
     <RangeMap from={from} km={km} points={list.map((s): Point => ({ ...s, label: s.name, tone: offer(s.id) ? 'coral' : 'teal' }))} chosen={openId ?? hint} onChoose={setOpenId} />
+    <BackToDay count={plan.length} onHome={onHome} />
     <div className="panel movies shopping">
-      <button type="button" className="home" onClick={onHome}>‹ My day{plan.length > 0 && <b>{plan.length}</b>}</button>
       <WhereFrom from={from} onFrom={setFrom} km={km} onKm={setKm} ranges={STAY_RANGES_KM} />
       <div className="dates">
         <label>Check in<input type="date" value={day} min={dayOf(now())} onChange={e => setDay(e.target.value)} /></label>

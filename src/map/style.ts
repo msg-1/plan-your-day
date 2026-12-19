@@ -23,7 +23,7 @@ export function buildStyle(tiles: string, start: LngLat): StyleSpecification {
   const name = ['coalesce', ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
   const text = { 'text-color': '#fff', 'text-halo-color': 'rgba(16,32,43,.9)', 'text-halo-width': 1.5 };
   const marked = ['any', flag('selected'), flag('hover'), flag('hint'), flag('offered')];
-  const colour = ['case', flag('selected'), '#ff5a36', ['any', flag('hover'), flag('hint')], '#ffd08a', flag('offered'), '#2bb3a3', '#ffffff'];
+  const colour = ['case', flag('selected'), '#f0492c', ['any', flag('hover'), flag('hint')], '#ffd08a', flag('offered'), '#2bb3a3', '#ffffff'];
   return {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',

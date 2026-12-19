@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BackToDay } from './components/BackToDay';
 import type { LngLat } from './lib/geo';
 import { useStart, WhereFrom, type From } from './components/WhereFrom';
 import { cinemasNear, FILMS, RANGES_KM, seatsText, showsAt, type Cinema, type Cinemas, type Film, type Show } from './lib/movies';
@@ -43,8 +44,8 @@ export function Movies({ plan, onPlan, onHome, from: given, onFrom, now = () => 
 
   return <>
     <RangeMap from={from} km={km} points={(film ? showing.map(r => r.cinema) : cinemas).map((c): Point => ({ ...c, label: c.name, tone: 'gold' }))} chosen={chosen} onChoose={setChosen} />
+    <BackToDay count={plan.length} onHome={onHome} />
     <div className="panel movies">
-      <button type="button" className="home" onClick={onHome}>‹ My day{plan.length > 0 && <b>{plan.length}</b>}</button>
       <WhereFrom from={from} onFrom={setFrom} km={km} onKm={setKm} ranges={RANGES_KM} />
       <p className="count" aria-live="polite">{found.state === 'loading' ? 'Looking for cinemas…'
         : found.state === 'failed' ? 'Cinemas could not be loaded. Check your connection, or try again in a minute.'

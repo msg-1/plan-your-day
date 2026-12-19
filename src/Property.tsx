@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { BackToDay } from './components/BackToDay';
 import { parseCoords, type LngLat } from './lib/geo';
 import { searchPlaces, type Place } from './lib/places';
 import { MapView, type Building } from './map/MapView';
@@ -9,6 +10,7 @@ import { exampleOffers } from './lib/examples';
 import { resultsNear, type Place as Nearby } from './lib/results';
 import { priceText } from './lib/offers';
 import type { PlanItem } from './lib/plan';
+import { findMe } from './lib/whereami';
 import type { From } from './components/WhereFrom';
 
 const START: LngLat = { lng: 78.3731, lat: 17.4588 };   // Kondapur, Hyderabad
@@ -53,14 +55,8 @@ export function Property({ start, near, plan, onPlan, onHome }: Props) {
   }
 
   function locate() {
-    if (!navigator.geolocation) return setStatus('This browser cannot share a location. Search for a place instead.');
     setStatus('Finding your location…');
-    navigator.geolocation.getCurrentPosition(
-      p => show({ lng: p.coords.longitude, lat: p.coords.latitude }, `your location, accurate to about ${Math.round(p.coords.accuracy)} m`),
-      err => setStatus(err.code === 1
-        ? 'Location permission was denied. Allow it in the browser\'s site settings, or search for a place instead.'
-        : 'Couldn\'t get your location. Try again, or search for a place instead.'),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    findMe().then(f => { show(f, f.label); if (f.note) setStatus(`${f.note} Showing ${f.label}.`); }, (e: Error) => setStatus(e.message));
   }
 
   const pick = (b: Building) => { setPicks(list => addPick(list, b)); setActiveId(b.id); };
@@ -73,8 +69,8 @@ export function Property({ start, near, plan, onPlan, onHome }: Props) {
       card={active && <BuildingCard building={active} title={pickLabel(active)} category={category} offers={offersOf(active)} plan={plan} onPlan={onPlan}
         onRemove={() => remove(active.id)} />} />
 
+    <BackToDay count={plan.length} onHome={onHome} />
     <form className="panel" onSubmit={find}>
-      <button type="button" className="home" onClick={onHome}>‹ My day{plan.length > 0 && <b>{plan.length}</b>}</button>
       <div className="cats" role="group" aria-label="What are you looking for?" data-on={category}>
         {CATEGORIES.map(c => <button key={c.id} type="button" aria-pressed={c.id === category} onClick={() => setCategory(c.id)}>{c.label}</button>)}
       </div>

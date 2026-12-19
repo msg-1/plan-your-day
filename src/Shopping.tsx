@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BackToDay } from './components/BackToDay';
 import { useStart, WhereFrom, type From } from './components/WhereFrom';
 import { ShopVisit } from './components/ShopVisit';
 import { RangeMap, type Point } from './map/RangeMap';
@@ -47,8 +48,8 @@ export function Shopping({ plan, onPlan, onHome, from: given, onFrom, now, load 
 
   return <>
     <RangeMap from={from} km={km} points={points} chosen={shopId ?? mallId ?? hint} onChoose={open} />
+    <BackToDay count={plan.length} onHome={onHome} />
     <div className="panel movies shopping">
-      <button type="button" className="home" onClick={onHome}>‹ My day{plan.length > 0 && <b>{plan.length}</b>}</button>
       <WhereFrom from={from} onFrom={setFrom} km={km} onKm={setKm} ranges={SHOP_RANGES_KM} />
 
       <fieldset className="range modes">

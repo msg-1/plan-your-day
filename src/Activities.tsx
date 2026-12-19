@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BackToDay } from './components/BackToDay';
 import { useStart, WhereFrom, type From } from './components/WhereFrom';
 import { ActivityBook } from './components/ActivityBook';
 import { RangeMap, type Point } from './map/RangeMap';
@@ -34,8 +35,8 @@ export function Activities({ plan, onPlan, onHome, from: given, onFrom, now, loa
 
   return <>
     <RangeMap from={from} km={km} points={list.map((s): Point => ({ ...s, label: s.name, tone: 'teal' }))} chosen={openId ?? hint} onChoose={setOpenId} />
+    <BackToDay count={plan.length} onHome={onHome} />
     <div className="panel movies shopping">
-      <button type="button" className="home" onClick={onHome}>‹ My day{plan.length > 0 && <b>{plan.length}</b>}</button>
       <WhereFrom from={from} onFrom={setFrom} km={km} onKm={setKm} ranges={DO_RANGES_KM} />
       <fieldset className="range kinds-of">
         <legend>What do you want to do?</legend>

@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { cinemasNear, FILMS, fromOverpass, seatMap, seatsText, showsAt, totalFor } from './movies';
 
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
+const none = async () => null;                         // no shipped cinema file: the public service is asked
 
 const kondapur = { lng: 78.3731, lat: 17.4588 };
 // Recorded from Overpass (amenity=cinema within 5 km of Kondapur), trimmed to four entries.
@@ -42,13 +43,13 @@ test('a busy cinema service is tried again, one request covers every distance, a
   const fetch = vi.fn<(u: string) => Promise<Response>>().mockResolvedValueOnce(new Response('', { status: 502 })).mockResolvedValue(new Response(JSON.stringify(recorded)));
   vi.stubGlobal('fetch', fetch);
   const waits: number[] = [], pause = async (ms: number) => { waits.push(ms); };
-  const first = await cinemasNear(kondapur, pause);
+  const first = await cinemasNear(kondapur, pause, none);
   expect(first.partial).toBe(false);
   expect(first.cinemas.map(c => c.name)).toEqual(['Cinepolis', 'Cine Town & Laxmi 70 MM', 'Asian GPR Multiplex']);
   expect(fetch).toHaveBeenCalledTimes(2);
   expect(waits).toEqual([0, 1500]);
   expect(decodeURIComponent(fetch.mock.calls[0][0])).toContain('around:30000,17.4588,78.3731');
-  expect((await cinemasNear(kondapur, pause)).cinemas.length).toBe(3);
+  expect((await cinemasNear(kondapur, pause, none)).cinemas.length).toBe(3);
   expect(fetch).toHaveBeenCalledTimes(2);                                  // second time comes from the device
 });
 
@@ -62,17 +63,17 @@ const photon = { features: [
 test('when the full list cannot be loaded, a shorter list from a second source is shown as partial and not kept', async () => {
   const fetch = vi.fn(async (u: string) => u.includes('photon') ? new Response(JSON.stringify(photon)) : new Response('<html>busy</html>'));
   vi.stubGlobal('fetch', fetch);
-  const got = await cinemasNear(kondapur, async () => {});
+  const got = await cinemasNear(kondapur, async () => {}, none);
   expect(got.partial).toBe(true);
   expect(got.cinemas.map(c => [c.id, c.name, c.km])).toEqual([['node/890312487', 'INOX Cinema', 9.2], ['way/79911348', 'Tivoli Extreme Cinema', 12.7]]);
   expect(fetch).toHaveBeenCalledTimes(4);                                  // three tries, then the second source
-  await cinemasNear(kondapur, async () => {});
+  await cinemasNear(kondapur, async () => {}, none);
   expect(fetch).toHaveBeenCalledTimes(8);                                  // a partial list is asked for again next time
 });
 
 test('when both sources fail the failure is reported', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>busy</html>')));
-  await expect(cinemasNear(kondapur, async () => {})).rejects.toThrow();
+  await expect(cinemasNear(kondapur, async () => {}, none)).rejects.toThrow();
 });
 
 test('a show has a seat map: rows of seats, exactly as many free as the show says, the same every time, dearer at the back', () => {
@@ -86,4 +87,15 @@ test('a show has a seat map: rows of seats, exactly as many free as the show say
   expect(rows[0].price).toBeLessThan(rows[rows.length - 1].price);
   expect(seatMap({ ...show, seatsLeft: 0 }).flatMap(r => r.seats).every(s => s.taken)).toBe(true);
   expect(totalFor(rows, ['A1', 'A2', rows[rows.length - 1].seats[0].id])).toBe(rows[0].price * 2 + rows[rows.length - 1].price);
+});
+
+test('inside the city the app ships a cinema file for, that file answers at once and the public service is not asked', async () => {
+  const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+  const file = async () => ({ area: { name: 'Hyderabad', west: 78.25, south: 17.3, east: 78.56, north: 17.56 }, places: [
+    { id: 'c2', name: 'Far Talkies', kind: 'cinema' as const, brand: '', lng: 78.3731, lat: 17.5488 }, { id: 'c1', name: 'AMB Cinemas', kind: 'cinema' as const, brand: '', lng: 78.3631, lat: 17.4575 } ] });
+  const got = await cinemasNear(kondapur, async () => {}, file);
+  expect(got).toEqual({ partial: false, cinemas: [{ id: 'c1', name: 'AMB Cinemas', lng: 78.3631, lat: 17.4575, km: 1.1 }, { id: 'c2', name: 'Far Talkies', lng: 78.3731, lat: 17.5488, km: 10 }] });
+  expect(fetch).not.toHaveBeenCalled();
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>busy</html>')));
+  await expect(cinemasNear({ lng: 77.59, lat: 12.97 }, async () => {}, file)).rejects.toThrow();       // Bengaluru is outside the file, so the service is asked (and here it fails)
 });

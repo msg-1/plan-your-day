@@ -6,7 +6,7 @@ import { clock, dayHours, endOf, dayItems, dayLabel, dayOf, describe, hourLabel,
 
 export type Activity = Category | 'movies' | 'shopping' | 'food' | 'events' | 'activities' | 'stays' | 'assistant';
 type Props = { plan: PlanItem[]; onChoose(c: Activity): void; onRemove(id: string): void; onMove?(item: PlanItem): void; onAdd?(item: PlanItem): void; now?: () => Date;
-  /** Where planning starts from, and whether that is the person's own location. */ around?: { label: string; live: boolean }; onLocate?(): void };
+  /** Where planning starts from, and whether that is the person's own location. */ around?: { label: string; live: boolean; note?: string }; onLocate?(): void };
 
 const icon = (d: ReactNode) => <svg viewBox="0 0 48 48" aria-hidden="true">{d}</svg>;
 /** The first screen: the kinds of thing you can plan, and what your day looks like so far. */
@@ -28,7 +28,7 @@ export function Home({ plan, onChoose, onRemove, onMove = () => {}, onAdd = () =
     <header>
       <h1>Let&rsquo;s plan your day</h1>
       <p>Pick what you want to do. Everything you plan takes its place in your day.</p>
-      {around && <p className="around">Planning around {around.label}.{!around.live && <> Your location is not shared. <button type="button" onClick={onLocate}>Use my location</button></>}</p>}
+      {around && <p className="around">Planning around {around.label}.{!around.live && <> {around.note || 'Your location is not shared.'} <button type="button" onClick={onLocate}>Use my location</button></>}</p>}
       <button type="button" className="ask-open" onClick={() => onChoose('assistant')}>Or just say what you want, and get a day suggested ›</button>
     </header>
 

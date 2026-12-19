@@ -1,4 +1,5 @@
 import { metresBetween, type LngLat } from './geo';
+import { covers, readPlaceFile, type Area } from './shopping';
 
 export type Cinema = LngLat & { id: string; name: string; km: number };
 export const RANGES_KM = [5, 10, 20, 30];
@@ -21,7 +22,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // data before real traffic. Until then: one request per starting point for the widest range, three tries, and the
 // answer is kept on the device for a day so changing the distance or coming back never asks again.
 export type Cinemas = { cinemas: Cinema[]; partial: boolean };
-export async function cinemasNear(at: LngLat, pause = (ms: number) => new Promise<void>(r => setTimeout(r, ms))): Promise<Cinemas> {
+
+/** The cinema file that ships with the app (one city, written by scripts/shops-snapshot.mjs), or null where it cannot be read. */
+type Shipped = { area: Area; places: (LngLat & { id: string; name: string })[] };
+let shipped: Promise<Shipped | null> | undefined;
+const shippedCinemas = () => shipped ??= fetch('/data/cinemas.json').then(r => r.ok ? r.json() : null)
+  .then((j: unknown): Shipped | null => j ? readPlaceFile(j, ['cinema'] as const) : null, () => null);
+
+/** Cinemas within the widest range of a point. Inside the city the app ships a file for, that file answers at once; elsewhere the public service is asked. */
+export async function cinemasNear(at: LngLat, pause = (ms: number) => new Promise<void>(r => setTimeout(r, ms)), file = shippedCinemas): Promise<Cinemas> {
+  const own = await file();
+  if (own && covers(own.area, at)) return { partial: false, cinemas: own.places.map(c => ({ id: c.id, name: c.name, lng: c.lng, lat: c.lat, km: Math.round(metresBetween(at, c) / 100) / 10 }))
+    .filter(c => c.km <= FURTHEST_KM).sort((a, b) => a.km - b.km) };
   const key = `cinemas:${at.lat.toFixed(3)},${at.lng.toFixed(3)}`;
   try {
     const kept = JSON.parse(localStorage.getItem(key) ?? 'null');

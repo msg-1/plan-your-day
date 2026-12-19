@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { parseCoords, type LngLat } from '../lib/geo';
 import { searchPlaces } from '../lib/places';
+import { findMe } from '../lib/whereami';
 
 export type From = LngLat & { label: string };
 /** Where planning starts when the person's own location is not known. */
@@ -29,10 +30,8 @@ export function WhereFrom({ from, onFrom, km, onKm, ranges }: Props) {
     } catch { setNote('Search is unavailable right now. Try again.'); }
   }
   function locate() {
-    if (!navigator.geolocation) return setNote('This browser cannot share a location. Search for a place instead.');
     setNote('Finding your location…');
-    navigator.geolocation.getCurrentPosition(p => { onFrom({ lng: p.coords.longitude, lat: p.coords.latitude, label: 'your location' }); setNote(''); },
-      () => setNote('Could not get your location. Search for a place instead.'), { timeout: 15000 });
+    findMe().then(f => { onFrom({ lng: f.lng, lat: f.lat, label: f.label }); setNote(f.note); }, (e: Error) => setNote(e.message));
   }
 
   return <>
@@ -44,7 +43,7 @@ export function WhereFrom({ from, onFrom, km, onKm, ranges }: Props) {
       </div>
       <div className="row two"><button type="button" onClick={locate}>Use my location</button></div>
     </form>
-    <p className="status" role="status">{note || `Starting from ${from.label}.`}</p>
+    <p className="status" role="status">{note && !note.startsWith('Finding') && !note.startsWith('Searching') ? `${note} ` : note}{(!note || note.includes('for now')) && `Starting from ${from.label}.`}</p>
     <fieldset className="range">
       <legend>How far will you go?</legend>
       {ranges.map(r => <button key={r} type="button" aria-pressed={r === km} onClick={() => onKm(r)}>{r} km</button>)}

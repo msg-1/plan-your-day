@@ -10,6 +10,7 @@ import { Stays } from './Stays';
 import { FALLBACK, type From } from './components/WhereFrom';
 import { Property } from './Property';
 import { addToPlan, readPlan, type PlanItem } from './lib/plan';
+import { findMe } from './lib/whereami';
 
 const KEY = 'plan';
 function saved(): PlanItem[] { try { return readPlan(localStorage.getItem(KEY)); } catch { return []; } }
@@ -21,11 +22,11 @@ export function App() {
   // Planning starts from where the person is. Until they share that (or if they will not), it starts from a fixed spot.
   const [from, setFrom] = useState<From>(FALLBACK);
   const [live, setLive] = useState(false);
+  const [locNote, setLocNote] = useState('');
   function locate() {
-    navigator.geolocation?.getCurrentPosition(p => { setFrom({ lng: p.coords.longitude, lat: p.coords.latitude, label: 'your location' }); setLive(true); },
-      () => {}, { timeout: 15000, maximumAge: 10 * 60000 });
+    findMe().then(f => { setFrom({ lng: f.lng, lat: f.lat, label: f.label }); setLive(f.exact); setLocNote(f.note); }, (e: Error) => setLocNote(e.message));
   }
-  useEffect(locate, []);
+  useEffect(() => { if (navigator.geolocation) locate(); }, []);      // every browser has this; asking is what brings up the permission prompt
   const start = (f: From) => { setFrom(f); setLive(f.label === 'your location'); };
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(plan)); } catch { /* the plan still works for this visit */ } }, [plan]);
 
@@ -46,5 +47,5 @@ export function App() {
     : doing === 'assistant' ? <Assistant plan={plan} onPlan={add} onHome={home} from={from} />
     : doing ? <Property start={doing} near={from} plan={plan} onPlan={add} onHome={home} />
     : <Home plan={plan} onChoose={setDoing} onRemove={id => setPlan(p => p.filter(i => i.id !== id))}
-      onMove={moved => setPlan(p => p.map(i => i.id === moved.id ? moved : i))} onAdd={add} around={{ label: from.label, live }} onLocate={locate} />;
+      onMove={moved => setPlan(p => p.map(i => i.id === moved.id ? moved : i))} onAdd={add} around={{ label: from.label, live, note: locNote }} onLocate={locate} />;
 }

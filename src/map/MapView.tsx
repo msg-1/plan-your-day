@@ -37,7 +37,7 @@ export function MapView(props: Props) {
       const node = document.createElement('div');
       const popup = new maplibregl.Popup({ maxWidth: '340px', offset: 14, closeOnClick: false }).setDOMContent(node);
       popup.on('close', () => cb.current.onActivate(null));
-      parts.current = { pin: new maplibregl.Marker({ color: '#ff5a36' }).setLngLat(start).addTo(m), popup, node, drawn: new Set() };
+      parts.current = { pin: new maplibregl.Marker({ color: '#f0492c' }).setLngLat(start).addTo(m), popup, node, drawn: new Set() };
 
       const hit = (point: maplibregl.PointLike) => m!.queryRenderedFeatures(point, { layers: BUILDING_LAYERS })[0];
       m.on('click', e => {
